@@ -14,17 +14,18 @@
 └───────────────────────────┼─────────────────────────────────────┘
                             │
 ┌───────────────────────────┼─────────────────────────────────────┐
-│                     Go Backend (API Gateway)                    │
+│                NestJS Backend (TypeScript)                      │
 │                    ┌──────┴──────┐                              │
-│                    │  HTTP Mux   │  ┌─────────────────┐         │
+│                    │   NestJS    │  ┌─────────────────┐         │
+│                    │   Gateway   │  │   Guards &      │         │
 │                    │  + WebSocket│  │   Middleware     │         │
 │                    └──────┬──────┘  │ - Auth (JWT)    │         │
 │                           │         │ - Rate Limit    │         │
 │       ┌───────────────────┼─────────│ - Logging       │         │
-│       │                   │         │ - CORS          │         │
-│  ┌────┴────┐  ┌───────────┴──────┐  │ - Validation    │         │
-│  │  Auth   │  │   Service Layer  │  └─────────────────┘         │
-│  │ Service │  │  (Ride/Food/     │                              │
+│       │                   │         │ - Validation    │         │
+│  ┌────┴────┐  ┌───────────┴──────┐  └─────────────────┘         │
+│  │  Auth   │  │   NestJS Modules │                              │
+│  │ Module  │  │  (Ride/Food/     │                              │
 │  └─────────┘  │   Express/Mart/  │                              │
 │               │   Hotel/Payment/ │                              │
 │               │   Rating/Chat/   │                              │
@@ -36,9 +37,9 @@
 │          ┌────────────┼────────────┐                            │
 │          │            │            │                            │
 │    ┌─────┴─────┐ ┌────┴────┐ ┌────┴──────┐                     │
-│    │PostgreSQL │ │  Redis  │ │ NATS/     │                     │
-│    │ + PostGIS │ │ Cluster │ │ Redis     │                     │
-│    │           │ │         │ │ Streams   │                     │
+│    │PostgreSQL │ │  Redis  │ │ BullMQ    │                     │
+│    │ + PostGIS │ │  Cache  │ │ (Queue)   │                     │
+│    │ (TypeORM) │ │         │ │           │                     │
 │    └───────────┘ └─────────┘ └───────────┘                     │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -48,110 +49,222 @@
 | Component | Technology | Rationale |
 |-----------|-----------|-----------|
 | Mobile Apps | Flutter 3.x + Dart | Single codebase for iOS/Android, rich widget library |
-| Backend | Go 1.22+ with chi router | High performance, excellent concurrency, small memory footprint |
+| Backend | NestJS 10+ (TypeScript) | Modular architecture, DI, excellent TypeScript support, mature ecosystem |
+| ORM | TypeORM | Decorator-based entities, migration support, PostGIS support |
 | Database | PostgreSQL 16 + PostGIS 3.4 | ACID compliance, geospatial queries, JSON support |
-| Cache | Redis 7 | Caching, pub/sub, rate limiting, session store |
-| Message Queue | Redis Streams | Lightweight, no extra infra, sufficient for initial scale |
-| Real-time | WebSocket (gorilla/websocket) | Bidirectional for location tracking, order status, chat |
-| Auth | JWT (access + refresh) + OTP | Stateless auth with phone verification |
-| Maps | Google Maps SDK (Flutter) + Maps JavaScript API | Mature SDK, geocoding, routing, places |
-| File Storage | Local filesystem → S3-compatible | Driver docs, merchant photos, chat attachments |
-| Logging | zerolog (structured JSON) | High performance structured logging |
-| Migrations | golang-migrate | Version-controlled DB migrations |
-| Validation | go-playground/validator | Struct validation with custom rules |
-| Testing | Go testing + testify | Standard testing with assertion library |
+| Cache | Redis 7 (ioredis) | Caching, pub/sub, rate limiting, session store |
+| Queue | BullMQ (Redis-backed) | Job queues for async tasks (notifications, payouts) |
+| Real-time | @nestjs/websockets + socket.io | Bidirectional for location tracking, order status, chat |
+| Auth | @nestjs/jwt + @nestjs/passport | JWT + OTP with passport strategies |
+| Validation | class-validator + class-transformer | Decorator-based DTO validation |
+| API Docs | @nestjs/swagger | Auto-generated Swagger/OpenAPI docs |
+| Logging | nestjs-pino (pino) | High performance structured logging |
+| Config | @nestjs/config | Environment-based configuration with validation |
+| Testing | Jest + supertest | Unit and e2e testing |
 
 ## Project Structure
 
-### Go Backend
+### NestJS Backend
 ```
 grab-backend/
-├── cmd/
-│   └── server/
-│       └── main.go              # Entry point, service wiring
-├── internal/
+├── src/
+│   ├── main.ts                          # Bootstrap NestJS app
+│   ├── app.module.ts                    # Root module
 │   ├── config/
-│   │   └── config.go            # App configuration
-│   ├── middleware/
-│   │   ├── auth.go              # JWT authentication
-│   │   ├── ratelimit.go         # Rate limiting
-│   │   ├── logger.go            # Request logging
-│   │   └── cors.go              # CORS configuration
+│   │   ├── config.module.ts             # Config module with validation
+│   │   └── config.schema.ts             # Joi/env validation schema
+│   ├── common/
+│   │   ├── guards/
+│   │   │   ├── jwt-auth.guard.ts
+│   │   │   ├── roles.guard.ts
+│   │   │   └── throttle.guard.ts
+│   │   ├── interceptors/
+│   │   │   ├── logging.interceptor.ts
+│   │   │   ├── transform.interceptor.ts
+│   │   │   └── timeout.interceptor.ts
+│   │   ├── filters/
+│   │   │   └── http-exception.filter.ts
+│   │   ├── decorators/
+│   │   │   ├── current-user.decorator.ts
+│   │   │   ├── roles.decorator.ts
+│   │   │   └── api-paginated.decorator.ts
+│   │   ├── dto/
+│   │   │   └── pagination.dto.ts
+│   │   └── interfaces/
+│   │       └── paginated-result.interface.ts
 │   ├── database/
-│   │   ├── postgres.go          # PostgreSQL connection pool
-│   │   ├── redis.go             # Redis client
-│   │   └── migrations/          # SQL migration files
-│   ├── models/                  # Domain models
-│   │   ├── user.go
-│   │   ├── driver.go
-│   │   ├── merchant.go
-│   │   ├── ride.go
-│   │   ├── food.go
-│   │   ├── express.go
-│   │   ├── mart.go
-│   │   ├── hotel.go
-│   │   ├── payment.go
-│   │   ├── rating.go
-│   │   ├── promotion.go
-│   │   ├── chat.go
-│   │   └── notification.go
-│   ├── handlers/                # HTTP handlers (per domain)
+│   │   ├── database.module.ts           # TypeORM config
+│   │   ├── entities/                    # TypeORM entities
+│   │   │   ├── user.entity.ts
+│   │   │   ├── driver.entity.ts
+│   │   │   ├── vehicle.entity.ts
+│   │   │   ├── driver-document.entity.ts
+│   │   │   ├── merchant.entity.ts
+│   │   │   ├── address.entity.ts
+│   │   │   ├── refresh-token.entity.ts
+│   │   │   ├── ride-request.entity.ts
+│   │   │   ├── ride-trip.entity.ts
+│   │   │   ├── surge-zone.entity.ts
+│   │   │   ├── menu.entity.ts
+│   │   │   ├── menu-category.entity.ts
+│   │   │   ├── menu-item.entity.ts
+│   │   │   ├── menu-item-variant.entity.ts
+│   │   │   ├── food-order.entity.ts
+│   │   │   ├── food-order-item.entity.ts
+│   │   │   ├── express-order.entity.ts
+│   │   │   ├── store.entity.ts
+│   │   │   ├── product.entity.ts
+│   │   │   ├── product-category.entity.ts
+│   │   │   ├── mart-order.entity.ts
+│   │   │   ├── mart-order-item.entity.ts
+│   │   │   ├── hotel-room.entity.ts
+│   │   │   ├── hotel-booking.entity.ts
+│   │   │   ├── wallet.entity.ts
+│   │   │   ├── wallet-transaction.entity.ts
+│   │   │   ├── payment.entity.ts
+│   │   │   ├── payment-method.entity.ts
+│   │   │   ├── payout.entity.ts
+│   │   │   ├── rating.entity.ts
+│   │   │   ├── notification.entity.ts
+│   │   │   ├── conversation.entity.ts
+│   │   │   ├── chat-message.entity.ts
+│   │   │   ├── promotion.entity.ts
+│   │   │   ├── promo-code.entity.ts
+│   │   │   ├── referral.entity.ts
+│   │   │   ├── rewards-point.entity.ts
+│   │   │   ├── service-zone.entity.ts
+│   │   │   ├── support-ticket.entity.ts
+│   │   │   └── audit-log.entity.ts
+│   │   ├── migrations/                  # TypeORM migrations
+│   │   └── seeds/                       # Seed data
+│   ├── redis/
+│   │   ├── redis.module.ts              # Redis connection module
+│   │   └── redis.service.ts             # Redis client wrapper
+│   ├── websocket/
+│   │   ├── websocket.module.ts
+│   │   ├── websocket.gateway.ts         # Main WS gateway
+│   │   └── websocket.adapter.ts         # Auth adapter for WS
+│   ├── modules/
 │   │   ├── auth/
+│   │   │   ├── auth.module.ts
+│   │   │   ├── auth.controller.ts
+│   │   │   ├── auth.service.ts
+│   │   │   ├── strategies/
+│   │   │   │   ├── jwt.strategy.ts
+│   │   │   │   └── jwt-refresh.strategy.ts
+│   │   │   └── dto/
+│   │   │       ├── register.dto.ts
+│   │   │       ├── login.dto.ts
+│   │   │       ├── otp.dto.ts
+│   │   │       └── token-response.dto.ts
 │   │   ├── user/
+│   │   │   ├── user.module.ts
+│   │   │   ├── user.controller.ts
+│   │   │   ├── user.service.ts
+│   │   │   └── dto/
+│   │   ├── driver/
+│   │   │   ├── driver.module.ts
+│   │   │   ├── driver.controller.ts
+│   │   │   ├── driver.service.ts
+│   │   │   └── dto/
+│   │   ├── merchant/
+│   │   │   ├── merchant.module.ts
+│   │   │   ├── merchant.controller.ts
+│   │   │   ├── merchant.service.ts
+│   │   │   └── dto/
 │   │   ├── ride/
+│   │   │   ├── ride.module.ts
+│   │   │   ├── ride.controller.ts
+│   │   │   ├── ride.service.ts
+│   │   │   ├── ride-matching.service.ts
+│   │   │   ├── surge-pricing.service.ts
+│   │   │   └── dto/
 │   │   ├── food/
+│   │   │   ├── food.module.ts
+│   │   │   ├── food.controller.ts
+│   │   │   ├── food.service.ts
+│   │   │   ├── menu.service.ts
+│   │   │   ├── food-order.service.ts
+│   │   │   └── dto/
 │   │   ├── express/
+│   │   │   ├── express.module.ts
+│   │   │   ├── express.controller.ts
+│   │   │   ├── express.service.ts
+│   │   │   └── dto/
 │   │   ├── mart/
+│   │   │   ├── mart.module.ts
+│   │   │   ├── mart.controller.ts
+│   │   │   ├── store.service.ts
+│   │   │   ├── product.service.ts
+│   │   │   ├── mart-order.service.ts
+│   │   │   └── dto/
 │   │   ├── hotel/
+│   │   │   ├── hotel.module.ts
+│   │   │   ├── hotel.controller.ts
+│   │   │   ├── hotel.service.ts
+│   │   │   ├── booking.service.ts
+│   │   │   └── dto/
 │   │   ├── payment/
+│   │   │   ├── payment.module.ts
+│   │   │   ├── payment.controller.ts
+│   │   │   ├── wallet.service.ts
+│   │   │   ├── payment.service.ts
+│   │   │   ├── payout.service.ts
+│   │   │   └── dto/
 │   │   ├── rating/
-│   │   ├── promotion/
+│   │   │   ├── rating.module.ts
+│   │   │   ├── rating.controller.ts
+│   │   │   ├── rating.service.ts
+│   │   │   └── dto/
 │   │   ├── chat/
+│   │   │   ├── chat.module.ts
+│   │   │   ├── chat.controller.ts
+│   │   │   ├── chat.service.ts
+│   │   │   └── dto/
 │   │   ├── notification/
-│   │   ├── search/
-│   │   └── admin/
-│   ├── services/                # Business logic (per domain)
-│   │   ├── auth/
-│   │   ├── user/
-│   │   ├── ride/
-│   │   ├── food/
-│   │   ├── express/
-│   │   ├── mart/
-│   │   ├── hotel/
-│   │   ├── payment/
-│   │   ├── rating/
+│   │   │   ├── notification.module.ts
+│   │   │   ├── notification.controller.ts
+│   │   │   ├── notification.service.ts
+│   │   │   └── dto/
 │   │   ├── promotion/
-│   │   ├── chat/
-│   │   ├── notification/
+│   │   │   ├── promotion.module.ts
+│   │   │   ├── promotion.controller.ts
+│   │   │   ├── promotion.service.ts
+│   │   │   ├── referral.service.ts
+│   │   │   ├── rewards.service.ts
+│   │   │   └── dto/
 │   │   ├── search/
+│   │   │   ├── search.module.ts
+│   │   │   ├── search.controller.ts
+│   │   │   ├── search.service.ts
+│   │   │   └── dto/
+│   │   ├── geo/
+│   │   │   ├── geo.module.ts
+│   │   │   └── geo.service.ts
 │   │   └── admin/
-│   ├── repository/              # Data access layer (per domain)
-│   │   ├── auth/
-│   │   ├── user/
-│   │   ├── ride/
-│   │   ├── food/
-│   │   ├── express/
-│   │   ├── mart/
-│   │   ├── hotel/
-│   │   ├── payment/
-│   │   ├── rating/
-│   │   ├── promotion/
-│   │   ├── chat/
-│   │   ├── notification/
-│   │   ├── search/
-│   │   └── admin/
-│   ├── ws/                      # WebSocket hub and handlers
-│   │   ├── hub.go
-│   │   ├── client.go
-│   │   └── handlers.go
-│   └── utils/                   # Shared utilities
-│       ├── errors.go
-│       ├── response.go
-│       ├── validator.go
-│       └── geo.go
-├── go.mod
-├── go.sum
-└── Makefile
+│   │       ├── admin.module.ts
+│   │       ├── admin.controller.ts
+│   │       ├── admin.service.ts
+│   │       ├── dashboard.service.ts
+│   │       ├── reports.service.ts
+│   │       └── dto/
+│   └── queue/
+│       ├── queue.module.ts              # BullMQ module
+│       └── processors/
+│           ├── notification.processor.ts
+│           └── payout.processor.ts
+├── test/
+│   ├── auth/
+│   ├── user/
+│   ├── ride/
+│   ├── food/
+│   └── ...
+├── migrations/
+├── nest-cli.json
+├── tsconfig.json
+├── tsconfig.build.json
+├── package.json
+└── .env.example
 ```
 
 ### Flutter Apps
@@ -234,414 +347,193 @@ grab_flutter/
 
 ## Database Schema Design
 
-### Core Tables
-```sql
--- Users (all roles)
-CREATE TABLE users (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    phone VARCHAR(20) UNIQUE,
-    email VARCHAR(255) UNIQUE,
-    password_hash VARCHAR(255),
-    full_name VARCHAR(255) NOT NULL,
-    avatar_url VARCHAR(500),
-    role VARCHAR(20) NOT NULL CHECK (role IN ('customer', 'driver', 'delivery_partner', 'merchant', 'admin')),
-    is_verified BOOLEAN DEFAULT FALSE,
-    is_active BOOLEAN DEFAULT TRUE,
-    fcm_token VARCHAR(500),
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
+### Core Entities (TypeORM)
 
--- Drivers & Delivery Partners
-CREATE TABLE drivers (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-    driver_type VARCHAR(20) NOT NULL CHECK (driver_type IN ('ride', 'delivery', 'both')),
-    status VARCHAR(20) DEFAULT 'offline' CHECK (status IN ('offline', 'online', 'busy', 'suspended')),
-    current_location GEOGRAPHY(POINT, 4326),
-    rating DECIMAL(3,2) DEFAULT 5.00,
-    total_trips INT DEFAULT 0,
-    total_earnings DECIMAL(12,2) DEFAULT 0.00,
-    is_verified BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
+```typescript
+// user.entity.ts
+@Entity('users')
+export class User {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
 
-CREATE TABLE vehicles (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    driver_id UUID REFERENCES drivers(id) ON DELETE CASCADE,
-    type VARCHAR(20) NOT NULL CHECK (type IN ('car', 'motorcycle', 'bicycle', 'van')),
-    make VARCHAR(100),
-    model VARCHAR(100),
-    year INT,
-    color VARCHAR(50),
-    plate_number VARCHAR(20) NOT NULL,
-    is_default BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
+  @Column({ unique: true, nullable: true })
+  phone: string;
 
-CREATE TABLE driver_documents (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    driver_id UUID REFERENCES drivers(id) ON DELETE CASCADE,
-    doc_type VARCHAR(50) NOT NULL,
-    file_url VARCHAR(500) NOT NULL,
-    status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
-    expiry_date DATE,
-    reviewed_by UUID REFERENCES users(id),
-    reviewed_at TIMESTAMPTZ,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
+  @Column({ unique: true, nullable: true })
+  email: string;
 
--- Merchants (Restaurants/Stores/Hotels)
-CREATE TABLE merchants (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-    merchant_type VARCHAR(20) NOT NULL CHECK (merchant_type IN ('restaurant', 'store', 'hotel')),
-    name VARCHAR(255) NOT NULL,
-    description TEXT,
-    address VARCHAR(500),
-    location GEOGRAPHY(POINT, 4326),
-    phone VARCHAR(20),
-    email VARCHAR(255),
-    logo_url VARCHAR(500),
-    cover_url VARCHAR(500),
-    rating DECIMAL(3,2) DEFAULT 5.00,
-    total_orders INT DEFAULT 0,
-    is_verified BOOLEAN DEFAULT FALSE,
-    is_active BOOLEAN DEFAULT TRUE,
-    operating_hours JSONB,
-    bank_details JSONB,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
+  @Column({ name: 'password_hash', nullable: true })
+  passwordHash: string;
 
--- Addresses
-CREATE TABLE addresses (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id) ON DELETE CASCADE,
-    label VARCHAR(50),
-    address VARCHAR(500) NOT NULL,
-    location GEOGRAPHY(POINT, 4326) NOT NULL,
-    is_default BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
+  @Column({ name: 'full_name' })
+  fullName: string;
+
+  @Column({ name: 'avatar_url', nullable: true })
+  avatarUrl: string;
+
+  @Column({ type: 'enum', enum: UserRole })
+  role: UserRole;
+
+  @Column({ name: 'is_verified', default: false })
+  isVerified: boolean;
+
+  @Column({ name: 'is_active', default: true })
+  isActive: boolean;
+
+  @Column({ name: 'fcm_token', nullable: true })
+  fcmToken: string;
+
+  @CreateDateColumn({ name: 'created_at' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
+
+  @OneToOne(() => Driver, driver => driver.user)
+  driver: Driver;
+
+  @OneToOne(() => Merchant, merchant => merchant.user)
+  merchant: Merchant;
+
+  @OneToMany(() => Address, address => address.user)
+  addresses: Address[];
+}
 ```
 
-### Ride Tables
-```sql
-CREATE TABLE ride_requests (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    customer_id UUID REFERENCES users(id),
-    driver_id UUID REFERENCES drivers(id),
-    status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'matched', 'arrived', 'in_progress', 'completed', 'cancelled')),
-    ride_type VARCHAR(20) NOT NULL,
-    pickup_location GEOGRAPHY(POINT, 4326) NOT NULL,
-    pickup_address VARCHAR(500),
-    dropoff_location GEOGRAPHY(POINT, 4326) NOT NULL,
-    dropoff_address VARCHAR(500),
-    stops JSONB,
-    estimated_fare DECIMAL(10,2),
-    actual_fare DECIMAL(10,2),
-    distance_km DECIMAL(8,2),
-    duration_min INT,
-    surge_multiplier DECIMAL(3,2) DEFAULT 1.00,
-    payment_method VARCHAR(20),
-    notes TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    matched_at TIMESTAMPTZ,
-    started_at TIMESTAMPTZ,
-    completed_at TIMESTAMPTZ,
-    cancelled_at TIMESTAMPTZ
-);
+## API Endpoints
 
-CREATE TABLE ride_trips (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    ride_request_id UUID REFERENCES ride_requests(id),
-    customer_id UUID REFERENCES users(id),
-    driver_id UUID REFERENCES drivers(id),
-    route GEOGRAPHY(LINESTRING, 4326),
-    fare_breakdown JSONB,
-    total_fare DECIMAL(10,2),
-    payment_status VARCHAR(20) DEFAULT 'pending',
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
-```
+All endpoints follow REST conventions under `/api/v1/`.
 
-### Food Tables
-```sql
-CREATE TABLE menus (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    merchant_id UUID REFERENCES merchants(id) ON DELETE CASCADE,
-    name VARCHAR(255) NOT NULL,
-    is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
+### Auth Module
+- `POST /auth/register` — Register new user
+- `POST /auth/login` — Login with email/password
+- `POST /auth/login/otp` — Login with phone + OTP
+- `POST /auth/otp/send` — Send OTP to phone
+- `POST /auth/otp/verify` — Verify OTP code
+- `POST /auth/refresh` — Refresh access token
+- `POST /auth/logout` — Invalidate refresh token
 
-CREATE TABLE menu_categories (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    menu_id UUID REFERENCES menus(id) ON DELETE CASCADE,
-    name VARCHAR(255) NOT NULL,
-    sort_order INT DEFAULT 0,
-    created_at TIMESTAMPTZ DEFAULT NOW()
-);
+### User Module
+- `GET /users/me` — Get current user profile
+- `PUT /users/me` — Update profile
+- `GET /users/me/addresses` — List saved addresses
+- `POST /users/me/addresses` — Add address
+- `PUT /users/me/addresses/:id` — Update address
+- `DELETE /users/me/addresses/:id` — Delete address
 
-CREATE TABLE menu_items (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    category_id UUID REFERENCES menu_categories(id) ON DELETE CASCADE,
-    name VARCHAR(255) NOT NULL,
-    description TEXT,
-    price DECIMAL(10,2) NOT NULL,
-    image_url VARCHAR(500),
-    is_available BOOLEAN DEFAULT TRUE,
-    preparation_time_min INT,
-    dietary_tags JSONB,
-    sort_order INT DEFAULT 0,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
-);
+### Ride Module
+- `POST /rides/request` — Create ride request
+- `GET /rides/estimate` — Get fare estimate
+- `GET /rides/:id` — Get ride details
+- `POST /rides/:id/accept` — Driver accepts
+- `POST /rides/:id/arrive` — Driver arrives at pickup
+- `POST /rides/:id/start` — Start trip
+- `POST /rides/:id/complete` — Complete trip
+- `POST /rides/:id/cancel` — Cancel ride
+- `GET /rides/history` — Ride history
 
-CREATE TABLE menu_item_variants (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    item_id UUID REFERENCES menu_items(id) ON DELETE CASCADE,
-    group_name VARCHAR(100) NOT NULL,
-    name VARCHAR(255) NOT NULL,
-    price_modifier DECIMAL(10,2) DEFAULT 0.00,
-    is_available BOOLEAN DEFAULT TRUE,
-    sort_order INT DEFAULT 0
-);
+### Food Module
+- `GET /food/restaurants` — List restaurants (geo + filters)
+- `GET /food/restaurants/:id` — Restaurant details
+- `GET /food/restaurants/:id/menu` — Full menu
+- `POST /food/orders` — Place order
+- `GET /food/orders/:id` — Order details
+- `POST /food/orders/:id/confirm` — Merchant confirms
+- `POST /food/orders/:id/ready` — Ready for pickup
+- `POST /food/orders/:id/pickup` — Delivery partner picks up
+- `POST /food/orders/:id/deliver` — Delivered
+- `POST /food/orders/:id/cancel` — Cancel order
+- `GET /food/orders/history` — Order history
 
-CREATE TABLE food_orders (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    customer_id UUID REFERENCES users(id),
-    merchant_id UUID REFERENCES merchants(id),
-    delivery_partner_id UUID REFERENCES drivers(id),
-    status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'preparing', 'ready', 'picked_up', 'on_the_way', 'delivered', 'cancelled')),
-    delivery_address VARCHAR(500),
-    delivery_location GEOGRAPHY(POINT, 4326),
-    subtotal DECIMAL(10,2) NOT NULL,
-    delivery_fee DECIMAL(10,2) DEFAULT 0.00,
-    platform_fee DECIMAL(10,2) DEFAULT 0.00,
-    discount DECIMAL(10,2) DEFAULT 0.00,
-    tip DECIMAL(10,2) DEFAULT 0.00,
-    total DECIMAL(10,2) NOT NULL,
-    payment_method VARCHAR(20),
-    payment_status VARCHAR(20) DEFAULT 'pending',
-    promo_code VARCHAR(50),
-    special_instructions TEXT,
-    estimated_delivery_time TIMESTAMPTZ,
-    is_group_order BOOLEAN DEFAULT FALSE,
-    group_order_id UUID,
-    scheduled_at TIMESTAMPTZ,
-    photo_proof_url VARCHAR(500),
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    confirmed_at TIMESTAMPTZ,
-    ready_at TIMESTAMPTZ,
-    picked_up_at TIMESTAMPTZ,
-    delivered_at TIMESTAMPTZ,
-    cancelled_at TIMESTAMPTZ
-);
+### Express Module
+- `POST /express/orders` — Create delivery request
+- `GET /express/estimate` — Price estimate
+- `GET /express/orders/:id` — Order details
+- `POST /express/orders/:id/accept` — Accept delivery
+- `POST /express/orders/:id/pickup` — Mark picked up
+- `POST /express/orders/:id/deliver` — Mark delivered
+- `GET /express/orders/history` — History
 
-CREATE TABLE food_order_items (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    order_id UUID REFERENCES food_orders(id) ON DELETE CASCADE,
-    menu_item_id UUID REFERENCES menu_items(id),
-    name VARCHAR(255) NOT NULL,
-    quantity INT NOT NULL DEFAULT 1,
-    unit_price DECIMAL(10,2) NOT NULL,
-    variant_selections JSONB,
-    special_instructions TEXT,
-    subtotal DECIMAL(10,2) NOT NULL
-);
-```
+### Mart Module
+- `GET /mart/stores` — List stores
+- `GET /mart/stores/:id` — Store details
+- `GET /mart/stores/:id/products` — Products
+- `POST /mart/orders` — Place order
+- `GET /mart/orders/:id` — Order details
+- `POST /mart/orders/:id/process` — Start picking
+- `POST /mart/orders/:id/ready` — Ready
+- `POST /mart/orders/:id/deliver` — Delivered
+- `GET /mart/orders/history` — History
 
-### Express, Mart, Hotel, Payment, Rating, Promotion Tables
-(Detailed in migration files — similar structure with service-specific fields)
+### Hotel Module
+- `GET /hotels` — Search hotels
+- `GET /hotels/:id` — Hotel details
+- `GET /hotels/:id/rooms` — Available rooms
+- `POST /hotels/bookings` — Create booking
+- `GET /hotels/bookings/:id` — Booking details
+- `PUT /hotels/bookings/:id` — Modify booking
+- `DELETE /hotels/bookings/:id` — Cancel booking
+- `GET /hotels/bookings/history` — History
 
-## API Design
+### Payment Module
+- `POST /payments/topup` — Top up wallet
+- `GET /payments/wallet` — Wallet balance
+- `GET /payments/wallet/transactions` — Transaction history
+- `POST /payments/transfer` — Transfer to user
+- `POST /payments/qr/pay` — QR payment
+- `GET /payments/methods` — List payment methods
+- `POST /payments/methods` — Add payment method
+- `DELETE /payments/methods/:id` — Remove method
 
-### REST API Endpoints (v1)
+### Rating, Chat, Notification, Promotion, Search, Admin
+(Similar REST endpoints as described in PRD)
+
+## WebSocket Events
 
 ```
-# Auth
-POST   /api/v1/auth/register
-POST   /api/v1/auth/login
-POST   /api/v1/auth/login/otp
-POST   /api/v1/auth/otp/send
-POST   /api/v1/auth/otp/verify
-POST   /api/v1/auth/refresh
-POST   /api/v1/auth/logout
+# Driver Location
+driver:location:update  → { driverId, lat, lng, heading }
+driver:status:change    → { driverId, status }
 
-# Users
-GET    /api/v1/users/me
-PUT    /api/v1/users/me
-GET    /api/v1/users/me/addresses
-POST   /api/v1/users/me/addresses
-PUT    /api/v1/users/me/addresses/:id
-DELETE /api/v1/users/me/addresses/:id
+# Ride Tracking
+ride:request:new        → { rideId, pickup, dropoff, fare }
+ride:status:change      → { rideId, status, driverLocation }
+ride:driver:matched     → { rideId, driver }
 
-# Drivers
-POST   /api/v1/drivers/register
-GET    /api/v1/drivers/me
-PUT    /api/v1/drivers/me/location
-PUT    /api/v1/drivers/me/status
-GET    /api/v1/drivers/me/earnings
-GET    /api/v1/drivers/me/trips
-POST   /api/v1/drivers/me/documents
-GET    /api/v1/drivers/me/vehicles
-POST   /api/v1/drivers/me/vehicles
-
-# Rides
-POST   /api/v1/rides/request
-GET    /api/v1/rides/:id
-POST   /api/v1/rides/:id/accept
-POST   /api/v1/rides/:id/arrive
-POST   /api/v1/rides/:id/start
-POST   /api/v1/rides/:id/complete
-POST   /api/v1/rides/:id/cancel
-GET    /api/v1/rides/estimate
-GET    /api/v1/rides/history
-
-# Food
-GET    /api/v1/food/restaurants
-GET    /api/v1/food/restaurants/:id
-GET    /api/v1/food/restaurants/:id/menu
-POST   /api/v1/food/orders
-GET    /api/v1/food/orders/:id
-POST   /api/v1/food/orders/:id/confirm
-POST   /api/v1/food/orders/:id/ready
-POST   /api/v1/food/orders/:id/pickup
-POST   /api/v1/food/orders/:id/deliver
-POST   /api/v1/food/orders/:id/cancel
-GET    /api/v1/food/orders/history
-
-# Express
-POST   /api/v1/express/orders
-GET    /api/v1/express/orders/:id
-POST   /api/v1/express/orders/:id/accept
-POST   /api/v1/express/orders/:id/pickup
-POST   /api/v1/express/orders/:id/deliver
-GET    /api/v1/express/estimate
-GET    /api/v1/express/orders/history
-
-# Mart
-GET    /api/v1/mart/stores
-GET    /api/v1/mart/stores/:id
-GET    /api/v1/mart/stores/:id/products
-POST   /api/v1/mart/orders
-GET    /api/v1/mart/orders/:id
-POST   /api/v1/mart/orders/:id/process
-POST   /api/v1/mart/orders/:id/ready
-POST   /api/v1/mart/orders/:id/deliver
-GET    /api/v1/mart/orders/history
-
-# Hotel
-GET    /api/v1/hotels
-GET    /api/v1/hotels/:id
-GET    /api/v1/hotels/:id/rooms
-POST   /api/v1/hotels/bookings
-GET    /api/v1/hotels/bookings/:id
-PUT    /api/v1/hotels/bookings/:id
-DELETE /api/v1/hotels/bookings/:id
-GET    /api/v1/hotels/bookings/history
-
-# Payments
-POST   /api/v1/payments/topup
-GET    /api/v1/payments/wallet
-GET    /api/v1/payments/wallet/transactions
-POST   /api/v1/payments/transfer
-POST   /api/v1/payments/qr/pay
-GET    /api/v1/payments/methods
-POST   /api/v1/payments/methods
-DELETE /api/v1/payments/methods/:id
-
-# Ratings
-POST   /api/v1/ratings
-GET    /api/v1/ratings/:target_type/:target_id
+# Food Order Tracking
+food:order:new          → { orderId, merchant, items }
+food:order:status       → { orderId, status, eta }
+food:delivery:location  → { orderId, lat, lng }
 
 # Chat
-GET    /api/v1/chat/conversations
-GET    /api/v1/chat/conversations/:id/messages
-POST   /api/v1/chat/conversations/:id/messages
-WS     /api/v1/chat/ws
+chat:message:new        → { conversationId, message }
+chat:message:read       → { conversationId, messageId }
 
 # Notifications
-GET    /api/v1/notifications
-PUT    /api/v1/notifications/:id/read
-PUT    /api/v1/notifications/read-all
-GET    /api/v1/notifications/preferences
-PUT    /api/v1/notifications/preferences
-
-# Search
-GET    /api/v1/search/restaurants
-GET    /api/v1/search/stores
-GET    /api/v1/search/hotels
-GET    /api/v1/search/products
-
-# Admin
-GET    /api/v1/admin/dashboard
-GET    /api/v1/admin/users
-GET    /api/v1/admin/merchants
-POST   /api/v1/admin/merchants/:id/verify
-GET    /api/v1/admin/drivers
-POST   /api/v1/admin/drivers/:id/verify
-GET    /api/v1/admin/orders
-GET    /api/v1/admin/promotions
-POST   /api/v1/admin/promotions
-GET    /api/v1/admin/zones
-POST   /api/v1/admin/zones
-GET    /api/v1/admin/reports/:type
-GET    /api/v1/admin/support-tickets
-PUT    /api/v1/admin/support-tickets/:id
-
-# Promotions
-GET    /api/v1/promotions
-POST   /api/v1/promotions/apply
-GET    /api/v1/promotions/referral
-POST   /api/v1/promotions/referral/claim
-
-# WebSocket
-WS     /api/v1/ws/tracking/:order_id
-WS     /api/v1/ws/driver/location
-```
-
-## Real-time Architecture
-
-```
-Flutter App  ──WebSocket──▶  Go WebSocket Hub
-                                   │
-                        ┌──────────┼──────────┐
-                        ▼          ▼          ▼
-                   Location    Order       Chat
-                   Updates     Status      Messages
-                        │          │          │
-                        ▼          ▼          ▼
-                   Redis Pub/Sub ◀────── Redis Streams
-                        │
-                        ▼
-                   PostgreSQL (persist)
+notification:new        → { notification }
 ```
 
 ## Task Dependency Graph
 
 ```
 001 ─────────────────────────────────────────────────┐
-(Foundation)                                         │
+(Foundation: NestJS + DB + Auth)                     │
   │                                                  │
-  ├──▶ 003 (Ride) ──────────────────────┐            │
-  ├──▶ 004 (Food) ──────────────────┐   │            │
-  ├──▶ 005 (Express) ───────────┐   │   │            │
-  ├──▶ 006 (Mart) ──────────┐   │   │   │            │
-  ├──▶ 007 (Hotel) ─────┐   │   │   │   │            │
-  ├──▶ 002 (Payments)   │   │   │   │   │            │
-  ├──▶ 008 (Shared)     │   │   │   │   │            │
-  │                     │   │   │   │   │            │
-  │    ┌────────────────┘   │   │   │   │            │
-  │    ▼                    ▼   ▼   ▼   ▼            │
-  │  009 (Admin) ◀────────────────────────           │
+  ├──▶ 002 (Payments)                                │
+  ├──▶ 003 (Ride)                                    │
+  ├──▶ 004 (Food)                                    │
+  ├──▶ 005 (Express)                                 │
+  ├──▶ 006 (Mart)                                    │
+  ├──▶ 007 (Hotel)                                   │
+  ├──▶ 008 (Shared: Chat/Notify/Rating/Promo/Geo)   │
+  │                                                  │
+  │    ┌─────────────────────────────────┐           │
+  │    ▼                                 ▼           │
+  │  009 (Admin) ◀── 002-008                          │
   │    │                                              │
   │    ▼                                              │
-  ├──▶ 010 (Customer App) ◀── all services            │
-  ├──▶ 011 (Driver App) ◀── 003, 004, 005, 006      │
+  ├──▶ 010 (Customer App) ◀── 002-008                │
+  ├──▶ 011 (Driver App) ◀── 003-006                 │
   ├──▶ 012 (Merchant App) ◀── 004, 006, 007         │
-  └──▶ 013 (Admin App) ◀── 009                       │
+  └──▶ 013 (Admin App) ◀── 009                      │
 ```

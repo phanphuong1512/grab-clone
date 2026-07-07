@@ -5,7 +5,7 @@
 - **Status:** approved
 - **Date:** 2026-07-07
 - **Type:** Enterprise (Full Super-App)
-- **Tech Stack:** Flutter (mobile) + Go (backend) + PostgreSQL + Redis + PostGIS
+- **Tech Stack:** Flutter (mobile) + NestJS (backend) + PostgreSQL + Redis + PostGIS
 
 ---
 
@@ -14,7 +14,7 @@
 Build a complete Grab super-app clone with all 6 core services: **GrabRide**, **GrabFood**, **GrabExpress**, **GrabMart**, **GrabPay**, and **GrabHotel**. The platform consists of:
 
 - **4 Flutter mobile apps** (Customer, Driver, Merchant, Admin)
-- **Go backend** with microservices architecture
+- **NestJS backend** (TypeScript) with modular architecture
 - **PostgreSQL** (transactional data + PostGIS for geo)
 - **Redis** (caching, pub/sub, sessions, rate limiting)
 
@@ -350,7 +350,7 @@ Build a complete Grab super-app clone with all 6 core services: **GrabRide**, **
 - API key management for third-party integrations
 
 ### 5.3 Scalability
-- Horizontal scaling of Go services behind load balancer
+- Horizontal scaling of NestJS services behind load balancer
 - Redis Cluster for caching and pub/sub
 - Database read replicas
 - Message queue (Redis Streams or NATS) for async processing
@@ -368,41 +368,46 @@ Build a complete Grab super-app clone with all 6 core services: **GrabRide**, **
 
 ## 6. System Architecture
 
-### 6.1 Backend Services (Go)
+### 6.1 Backend Services (NestJS)
 ```
 grab-backend/
-├── services/
-│   ├── auth/          # Authentication & authorization
-│   ├── user/          # User profile management
-│   ├── driver/        # Driver management & matching
-│   ├── merchant/      # Merchant/restaurant/store management
-│   ├── ride/          # Ride-hailing service
-│   ├── food/          # GrabFood orders & menu
-│   ├── express/       # Parcel delivery service
-│   ├── mart/          # Grocery/retail service
-│   ├── payment/       # Payment processing & wallet
-│   ├── hotel/         # Hotel booking service
-│   ├── chat/          # Messaging service
-│   ├── notification/  # Push, SMS, email notifications
-│   ├── search/        # Search & discovery engine
-│   ├── rating/        # Ratings & reviews
-│   ├── promotion/     # Promotions & rewards
-│   ├── admin/         # Admin management & analytics
-│   └── geo/           # Geospatial & mapping service
-├── shared/
-│   ├── middleware/     # Auth, rate limit, logging, CORS
-│   ├── database/      # PostgreSQL + PostGIS connection
-│   ├── cache/         # Redis client
-│   ├── queue/         # Message queue (Redis Streams/NATS)
-│   ├── config/        # Configuration management
-│   ├── logger/        # Structured logging
-│   ├── validator/     # Input validation
-│   └── errors/        # Error handling
-├── proto/             # gRPC/Protocol Buffers definitions
-├── migrations/        # Database migrations
-├── seeds/             # Seed data
-├── docs/              # API documentation
-└── cmd/               # Entry points per service
+├── src/
+│   ├── modules/
+│   │   ├── auth/          # Authentication & authorization
+│   │   ├── user/          # User profile management
+│   │   ├── driver/        # Driver management & matching
+│   │   ├── merchant/      # Merchant/restaurant/store management
+│   │   ├── ride/          # Ride-hailing service
+│   │   ├── food/          # GrabFood orders & menu
+│   │   ├── express/       # Parcel delivery service
+│   │   ├── mart/          # Grocery/retail service
+│   │   ├── payment/       # Payment processing & wallet
+│   │   ├── hotel/         # Hotel booking service
+│   │   ├── chat/          # Messaging service
+│   │   ├── notification/  # Push, SMS, email notifications
+│   │   ├── search/        # Search & discovery engine
+│   │   ├── rating/        # Ratings & reviews
+│   │   ├── promotion/     # Promotions & rewards
+│   │   ├── admin/         # Admin management & analytics
+│   │   └── geo/           # Geospatial & mapping service
+│   ├── common/
+│   │   ├── guards/        # Auth guard, role guard, rate limit guard
+│   │   ├── interceptors/  # Logging, transform, timeout
+│   │   ├── filters/       # Exception filters
+│   │   ├── decorators/    # Custom decorators (CurrentUser, Roles)
+│   │   ├── pipes/         # Validation pipes
+│   │   └── dto/           # Shared DTOs
+│   ├── config/            # Configuration module
+│   ├── database/          # TypeORM entities, migrations, seeds
+│   ├── redis/             # Redis module
+│   ├── websocket/         # WebSocket gateway
+│   └── main.ts            # Entry point
+├── migrations/            # Database migrations
+├── seeds/                 # Seed data
+├── docs/                  # API documentation (Swagger)
+├── nest-cli.json
+├── tsconfig.json
+└── package.json
 ```
 
 ### 6.2 Mobile Apps (Flutter)
@@ -457,7 +462,7 @@ Key tables:
 
 ### 6.4 API Design
 - RESTful API with versioning (`/api/v1/`)
-- gRPC for internal service-to-service communication
+- Swagger/OpenAPI documentation (auto-generated)
 - WebSocket for real-time features (location tracking, order status, chat)
 - GraphQL optional for complex queries (admin dashboard)
 
