@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared/theme/app_theme.dart';
-import 'package:shared/routes/app_router.dart';
+import 'routes/app_router.dart';
 
 /// Root application widget with theme and routing
 class GrabCustomerApp extends ConsumerWidget {

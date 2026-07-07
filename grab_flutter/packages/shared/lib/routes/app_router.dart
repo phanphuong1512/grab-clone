@@ -2,6 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+// Customer app screens
+import 'package:customer_app/features/home/home_screen.dart';
+import 'package:customer_app/features/ride/ride_screen.dart';
+import 'package:customer_app/features/food/restaurant_list_screen.dart';
+import 'package:customer_app/features/chat/conversation_list_screen.dart';
+import 'package:customer_app/features/profile/profile_screen.dart';
+import 'package:customer_app/features/auth/login_screen.dart';
+import 'package:customer_app/features/auth/register_screen.dart';
+import 'package:customer_app/features/auth/otp_screen.dart';
+import 'package:customer_app/features/food/restaurant_detail_screen.dart';
+import 'package:customer_app/features/food/cart_screen.dart';
+import 'package:customer_app/features/food/checkout_screen.dart';
+import 'package:customer_app/features/food/order_tracking_screen.dart';
+import 'package:customer_app/features/ride/ride_tracking_screen.dart';
+import 'package:customer_app/features/hotel/hotel_detail_screen.dart';
+import 'package:customer_app/features/hotel/booking_screen.dart';
+import 'package:customer_app/features/wallet/wallet_screen.dart';
+
 /// App route names for type-safe navigation
 class AppRoutes {
   AppRoutes._();
@@ -55,23 +73,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: AppRoutes.home,
-            builder: (context, state) => const SizedBox.shrink(),
+            builder: (context, state) => const HomeScreen(),
           ),
           GoRoute(
             path: AppRoutes.ride,
-            builder: (context, state) => const SizedBox.shrink(),
+            builder: (context, state) => const RideScreen(),
           ),
           GoRoute(
             path: AppRoutes.food,
-            builder: (context, state) => const SizedBox.shrink(),
+            builder: (context, state) => const RestaurantListScreen(),
           ),
           GoRoute(
             path: AppRoutes.chat,
-            builder: (context, state) => const SizedBox.shrink(),
+            builder: (context, state) => const ConversationListScreen(),
           ),
           GoRoute(
             path: AppRoutes.profile,
-            builder: (context, state) => const SizedBox.shrink(),
+            builder: (context, state) => const ProfileScreen(),
           ),
         ],
       ),
@@ -79,53 +97,55 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Auth routes
       GoRoute(
         path: AppRoutes.login,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
         path: AppRoutes.register,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const RegisterScreen(),
       ),
       GoRoute(
         path: AppRoutes.otp,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const OtpScreen(),
       ),
 
       // Detail routes (no bottom nav)
       GoRoute(
         path: AppRoutes.restaurantDetail,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const RestaurantDetailScreen(),
       ),
       GoRoute(
         path: AppRoutes.cart,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const CartScreen(),
       ),
       GoRoute(
         path: AppRoutes.foodCheckout,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const CheckoutScreen(),
       ),
       GoRoute(
         path: AppRoutes.foodTracking,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const OrderTrackingScreen(),
       ),
       GoRoute(
         path: AppRoutes.rideTracking,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const RideTrackingScreen(),
       ),
       GoRoute(
         path: AppRoutes.hotelDetail,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const HotelDetailScreen(),
       ),
       GoRoute(
         path: AppRoutes.hotelBooking,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const BookingScreen(),
       ),
       GoRoute(
         path: AppRoutes.wallet,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const WalletScreen(),
       ),
       GoRoute(
         path: AppRoutes.notifications,
-        builder: (context, state) => const SizedBox.shrink(),
+        builder: (context, state) => const Scaffold(
+          body: Center(child: Text('Notifications')),
+        ),
       ),
     ],
   );

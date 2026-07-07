@@ -14,7 +14,7 @@ import { ConfigService } from '@nestjs/config';
         password: configService.get<string>('DB_PASS'),
         database: configService.get<string>('DB_NAME'),
         autoLoadEntities: true,
-        synchronize: false,
+        synchronize: true, // TODO: set to false in production
       }),
     }),
   ],
