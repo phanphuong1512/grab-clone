@@ -206,7 +206,6 @@ class HomeScreen extends ConsumerWidget {
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
                   return GrabCard(
-                    width: 280,
                     padding: EdgeInsets.zero,
                     child: Container(
                       width: 280,

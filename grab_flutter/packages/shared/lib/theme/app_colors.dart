@@ -11,6 +11,7 @@ class AppColors {
 
   // Neutral colors
   static const Color white = Color(0xFFFFFFFF);
+  static const Color white70 = Color(0xB3FFFFFF);
   static const Color black = Color(0xFF000000);
   static const Color grey50 = Color(0xFFF8F9FA);
   static const Color grey100 = Color(0xFFF1F3F5);
