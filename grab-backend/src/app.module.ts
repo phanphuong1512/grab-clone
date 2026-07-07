@@ -5,6 +5,17 @@ import { RedisModule } from './redis/redis.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UserModule } from './modules/user/user.module';
 import { WebsocketModule } from './websocket/websocket.module';
+import { ExpressModule } from './modules/express/express.module';
+import { PaymentModule } from './modules/payment/payment.module';
+import { FoodModule } from './modules/food/food.module';
+import { HotelModule } from './modules/hotel/hotel.module';
+import { RideModule } from './modules/ride/ride.module';
+import { NotificationModule } from './modules/notification/notification.module';
+import { ChatModule } from './modules/chat/chat.module';
+import { RatingModule } from './modules/rating/rating.module';
+import { PromotionModule } from './modules/promotion/promotion.module';
+import { SearchModule } from './modules/search/search.module';
+import { GeoModule } from './modules/geo/geo.module';
 
 @Module({
   imports: [
@@ -14,6 +25,17 @@ import { WebsocketModule } from './websocket/websocket.module';
     AuthModule,
     UserModule,
     WebsocketModule,
+    ExpressModule,
+    PaymentModule,
+    FoodModule,
+    HotelModule,
+    RideModule,
+    NotificationModule,
+    ChatModule,
+    RatingModule,
+    PromotionModule,
+    SearchModule,
+    GeoModule,
   ],
 })
 export class AppModule {}
