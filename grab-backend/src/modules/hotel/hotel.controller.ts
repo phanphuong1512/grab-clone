@@ -18,8 +18,8 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { HotelService } from './hotel.service';
-import { BookingService } from './booking.service';
+import { HotelService, HotelSearchResult } from './hotel.service';
+import { BookingService, BookingHistoryResult } from './booking.service';
 import { SearchHotelsDto } from './dto/search-hotels.dto';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -40,7 +40,7 @@ export class HotelController {
   @Get()
   @ApiOperation({ summary: 'Search hotels' })
   @ApiResponse({ status: 200, description: 'List of hotels matching criteria' })
-  async searchHotels(@Query() filters: SearchHotelsDto) {
+  async searchHotels(@Query() filters: SearchHotelsDto): Promise<HotelSearchResult> {
     return this.hotelService.searchHotels(filters);
   }
 
@@ -57,7 +57,7 @@ export class HotelController {
     @Query('status') status?: BookingStatus,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
-  ) {
+  ): Promise<BookingHistoryResult> {
     return this.bookingService.getHistory(user.userId, { status, page, limit });
   }
 

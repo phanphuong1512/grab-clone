@@ -11,7 +11,7 @@ const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 20;
 const KM_TO_DEGREES = 111;
 
-interface HotelSearchResult {
+export interface HotelSearchResult {
   hotels: Merchant[];
   total: number;
   page: number;

@@ -23,7 +23,7 @@ interface BookingHistoryFilters {
   limit?: number;
 }
 
-interface BookingHistoryResult {
+export interface BookingHistoryResult {
   bookings: HotelBooking[];
   total: number;
   page: number;

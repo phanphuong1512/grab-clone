@@ -38,3 +38,8 @@ export {
 export { RideRequest, RideRequestStatus, RideType } from './ride-request.entity';
 export { RideTrip, PaymentStatus as RidePaymentStatus } from './ride-trip.entity';
 export { SurgeZone } from './surge-zone.entity';
+export { Store, StoreType } from './store.entity';
+export { ProductCategory } from './product-category.entity';
+export { Product } from './product.entity';
+export { MartOrder, MartOrderStatus, SubstitutionPreference } from './mart-order.entity';
+export { MartOrderItem } from './mart-order-item.entity';

@@ -16,6 +16,7 @@ import { RatingModule } from './modules/rating/rating.module';
 import { PromotionModule } from './modules/promotion/promotion.module';
 import { SearchModule } from './modules/search/search.module';
 import { GeoModule } from './modules/geo/geo.module';
+import { MartModule } from './modules/mart/mart.module';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { GeoModule } from './modules/geo/geo.module';
     PromotionModule,
     SearchModule,
     GeoModule,
+    MartModule,
   ],
 })
 export class AppModule {}
