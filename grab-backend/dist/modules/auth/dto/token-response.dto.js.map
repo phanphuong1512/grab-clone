@@ -1,1 +1,0 @@
-{"version":3,"file":"token-response.dto.js","sourceRoot":"","sources":["../../../../src/modules/auth/dto/token-response.dto.ts"],"names":[],"mappings":";;;;;;;;;;;;AAAA,6CAA8C;AAE9C,MAAa,gBAAgB;IAE3B,WAAW,CAAS;IAGpB,YAAY,CAAS;CACtB;AAND,4CAMC;AAJC;IADC,IAAA,qBAAW,EAAC,EAAE,WAAW,EAAE,cAAc,EAAE,CAAC;;qDACzB;AAGpB;IADC,IAAA,qBAAW,EAAC,EAAE,WAAW,EAAE,eAAe,EAAE,CAAC;;sDACzB"}
