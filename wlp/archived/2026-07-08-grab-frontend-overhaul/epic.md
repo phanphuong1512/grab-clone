@@ -13,7 +13,7 @@ github: 'https://github.com/phanphuong1512/grab-clone/issues/1'
 
 | # | Task | Status | Depends On | Parallel |
 |---|------|--------|------------|----------|
-| 001 | Setup Map Dependencies | open | — | false |
-| 002 | Redesign Home Screen & Shell Navigation | open | 001 | true |
-| 003 | Redesign GrabFood & Checkout Flow | open | 001 | true |
-| 004 | Redesign Ride Booking & Map Screens | open | 001 | true |
+| 001 | Setup Map Dependencies | closed | — | false |
+| 002 | Redesign Home Screen & Shell Navigation | closed | 001 | true |
+| 003 | Redesign GrabFood & Checkout Flow | closed | 001 | true |
+| 004 | Redesign Ride Booking & Map Screens | closed | 001 | true |

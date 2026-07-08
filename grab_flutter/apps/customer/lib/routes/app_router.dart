@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/home/home_screen.dart';
 import '../features/ride/ride_screen.dart';
+import '../features/ride/ride_pickup_screen.dart';
 import '../features/food/restaurant_list_screen.dart';
 import '../features/chat/conversation_list_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -18,6 +19,7 @@ import '../features/ride/ride_tracking_screen.dart';
 import '../features/hotel/hotel_detail_screen.dart';
 import '../features/hotel/booking_screen.dart';
 import '../features/wallet/wallet_screen.dart';
+import '../features/activity/activity_screen.dart';
 
 /// App route names for type-safe navigation
 class AppRoutes {
@@ -29,6 +31,7 @@ class AppRoutes {
   static const String otp = '/otp';
   static const String home = '/';
   static const String ride = '/ride';
+  static const String ridePickup = '/ride/pickup';
   static const String rideTracking = '/ride/tracking';
   static const String rideHistory = '/ride/history';
   static const String food = '/food';
@@ -51,6 +54,7 @@ class AppRoutes {
   static const String wallet = '/wallet';
   static const String topUp = '/wallet/topup';
   static const String transactionHistory = '/wallet/transactions';
+  static const String activity = '/activity';
   static const String chat = '/chat';
   static const String chatRoom = '/chat/:id';
   static const String notifications = '/notifications';
@@ -75,20 +79,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const HomeScreen(),
           ),
           GoRoute(
-            path: AppRoutes.ride,
-            builder: (context, state) => const RideScreen(),
+            path: AppRoutes.wallet,
+            builder: (context, state) => const WalletScreen(),
           ),
           GoRoute(
-            path: AppRoutes.food,
-            builder: (context, state) => const RestaurantListScreen(),
+            path: AppRoutes.activity,
+            builder: (context, state) => const ActivityScreen(),
           ),
           GoRoute(
             path: AppRoutes.chat,
             builder: (context, state) => const ConversationListScreen(),
-          ),
-          GoRoute(
-            path: AppRoutes.profile,
-            builder: (context, state) => const ProfileScreen(),
           ),
         ],
       ),
@@ -146,8 +146,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const BookingScreen(),
       ),
       GoRoute(
-        path: AppRoutes.wallet,
-        builder: (context, state) => const WalletScreen(),
+        path: AppRoutes.ride,
+        builder: (context, state) => const RideScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.ridePickup,
+        builder: (context, state) => const RidePickupScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.food,
+        builder: (context, state) => const RestaurantListScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.profile,
+        builder: (context, state) => const ProfileScreen(),
       ),
       GoRoute(
         path: AppRoutes.notifications,
@@ -174,10 +186,9 @@ class _MainShellState extends State<_MainShell> {
 
   static const _tabs = [
     AppRoutes.home,
-    AppRoutes.ride,
-    AppRoutes.food,
+    AppRoutes.wallet,
+    AppRoutes.activity,
     AppRoutes.chat,
-    AppRoutes.profile,
   ];
 
   @override
@@ -200,24 +211,25 @@ class _MainShellState extends State<_MainShell> {
             label: 'Home',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.directions_car_outlined),
-            activeIcon: Icon(Icons.directions_car),
-            label: 'Ride',
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            activeIcon: Icon(Icons.account_balance_wallet),
+            label: 'Payment',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.restaurant_outlined),
-            activeIcon: Icon(Icons.restaurant),
-            label: 'Food',
+            icon: Icon(Icons.receipt_long_outlined),
+            activeIcon: Icon(Icons.receipt_long),
+            label: 'Activity',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.chat_outlined),
-            activeIcon: Icon(Icons.chat),
-            label: 'Chat',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outlined),
-            activeIcon: Icon(Icons.person),
-            label: 'Profile',
+            icon: Badge(
+              label: Text('2'),
+              child: Icon(Icons.chat_outlined),
+            ),
+            activeIcon: Badge(
+              label: Text('2'),
+              child: Icon(Icons.chat),
+            ),
+            label: 'Messages',
           ),
         ],
       ),
