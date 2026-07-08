@@ -6,12 +6,14 @@ import 'package:shared/utils/formatters.dart';
 
 /// Ride history screen with list of past rides
 class RideHistoryScreen extends ConsumerWidget {
-  const RideHistoryScreen({super.key});
+  const RideHistoryScreen({super.key, this.showAppBar = true});
+
+  final bool showAppBar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ride History')),
+      appBar: showAppBar ? AppBar(title: const Text('Ride History')) : null,
       body: RefreshIndicator(
         onRefresh: () async {
           // Refresh ride history

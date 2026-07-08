@@ -1,0 +1,33 @@
+{
+  "$schema": "https://wlp.dev/schema/v1/config.json",
+  "version": "1.0.0",
+  "project": {
+    "name": "wlp-1-test",
+    "stack": [],
+    "packageManager": "npm"
+  },
+  "verify": {
+    "lint": "npm run lint",
+    "test": "npm run test",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run build"
+  },
+  "git": {
+    "branchPrefix": "epic/",
+    "commitConvention": "conventional",
+    "autoMerge": false
+  },
+  "github": {
+    "syncEnabled": false,
+    "labelPrefix": "wlp:",
+    "createIssues": true
+  },
+  "worktree": {
+    "enabled": false,
+    "basePath": "../.wlp-worktrees",
+    "portRange": [
+      3001,
+      3099
+    ]
+  }
+}

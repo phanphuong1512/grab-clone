@@ -6,12 +6,14 @@ import 'package:shared/utils/formatters.dart';
 
 /// Food order history screen
 class FoodHistoryScreen extends ConsumerWidget {
-  const FoodHistoryScreen({super.key});
+  const FoodHistoryScreen({super.key, this.showAppBar = true});
+
+  final bool showAppBar;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Food Orders')),
+      appBar: showAppBar ? AppBar(title: const Text('Food Orders')) : null,
       body: RefreshIndicator(
         onRefresh: () async {},
         child: ListView.separated(
